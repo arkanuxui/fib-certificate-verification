@@ -1,5 +1,7 @@
 # FIB — Certificate Verification Page
 
+**Live demo:** https://arkanuxui.github.io/fib-certificate-verification/
+
 A single, self-contained web page that opens when someone scans the QR code on a
 printed **FIB salary-withdrawal-point certificate**. It lets an inspector confirm
 the certificate against the bank: it shows a **Valid / Expired** badge and repeats
