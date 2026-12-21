@@ -1,0 +1,8 @@
+# macOS
+.DS_Store
+
+# local render / screenshot artifacts (used during development only)
+shot*.png
+_*.png
+_*.html
+_verify.png
