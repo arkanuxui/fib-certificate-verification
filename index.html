@@ -27,6 +27,7 @@
   /* Status — solid fills for strong contrast on the mint card */
   --ok-bg:var(--fib-green); --ok-ink:var(--fib-white);
   --bad-bg:#C0392B; --bad-ink:var(--fib-white); /* softer, less-saturated red */
+  --frozen-bg:#374151; --frozen-ink:var(--fib-white); /* dark gray */
   /* Type */
   --display:"Readex Pro","IBM Plex Sans Arabic",Tahoma,sans-serif;
   --body:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;
@@ -106,11 +107,15 @@ h1,h2,p,dl,dd{margin:0} h1,h2{text-wrap:balance}
 .pill{display:inline-flex;align-items:center;gap:8px;border-radius:var(--radius-pill);
   background:var(--ok-bg);color:var(--ok-ink);padding:7px 16px 7px 12px;font-weight:700}
 .cert.expired .pill{background:var(--bad-bg);color:var(--bad-ink)}
+.cert.frozen .pill{background:var(--frozen-bg);color:var(--frozen-ink)}
 .pill .mark{flex:none;width:22px;height:22px;border-radius:50%;
   border:2px solid currentColor;display:grid;place-items:center}
 .pill .mark svg{width:12px;height:12px;fill:none;stroke:currentColor;
   stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.cert .x,.cert.expired .v{display:none} .cert.expired .x{display:block}
+/* icon per state: valid=check (default), expired=cross, frozen=pause */
+.pill .x,.pill .f{display:none}
+.cert.expired .v,.cert.frozen .v{display:none}
+.cert.expired .x{display:block} .cert.frozen .f{display:block}
 .pill .word{font-family:var(--display);font-size:16px}
 
 /* --- Fields --------------------------------------------------------- */
@@ -205,6 +210,7 @@ h1,h2,p,dl,dd{margin:0} h1,h2{text-wrap:balance}
       <span class="mark" aria-hidden="true">
         <svg class="v" viewBox="0 0 28 28"><path d="M6 14.5l5.5 5.5L22 8.5"/></svg>
         <svg class="x" viewBox="0 0 28 28"><path d="M8 8l12 12M20 8L8 20"/></svg>
+        <svg class="f" viewBox="0 0 28 28"><path d="M11 8v12M17 8v12"/></svg>
       </span>
       <span class="word" id="word">سارية</span>
     </div>
@@ -299,8 +305,9 @@ h1,h2,p,dl,dd{margin:0} h1,h2{text-wrap:balance}
  *    3) BANK ....... bank identity + contact (changes rarely).
  *
  *  Bilingual text uses { ar: "…", en: "…" }. Numbers/dates are shared.
- *  Dates are "YYYY-MM-DD"; the validity badge (سارية / Valid ·
- *  منتهية / Expired) is derived automatically from CERT.expiryDate.
+ *  Dates are "YYYY-MM-DD". The status badge is "auto" — Valid / Expired
+ *  worked out from CERT.expiryDate — unless CERT.status forces a state:
+ *  "valid" (green), "frozen" (gray), or "expired" (red).
  *
  *  Not in these blocks (edit in markup if ever needed):
  *   • Field/section LABELS — spans with data-ar / data-en in the HTML.
@@ -321,6 +328,7 @@ const CERT = {
   address:     { ar: "بغداد - الكرادة، شارع 62، بناية رقم 14", en: "Baghdad – Karrada, Street 62, Building 14" },
   issueDate:   "2026-01-15",
   expiryDate:  "2027-01-14",
+  status:      "auto",   // "auto" | "valid" | "frozen" | "expired"
   signatory:   { ar: "المدير المفوّض — المصرف العراقي الأول", en: "Authorised Officer — First Iraqi Bank" }
 };
 
@@ -336,8 +344,8 @@ const BANK = {
 };
 
 const BADGE = {
-  ar: { valid: "سارية", expired: "منتهية" },
-  en: { valid: "Valid", expired: "Expired" }
+  ar: { valid: "سارية", frozen: "مجمّدة", expired: "منتهية" },
+  en: { valid: "Valid", frozen: "Frozen", expired: "Expired" }
 };
 
 /* ───────────────── rendering (no need to edit below) ───────────────── */
@@ -372,11 +380,14 @@ function render(){
   set("issueDate",CERT.issueDate);
   set("expiryDate",CERT.expiryDate);
   set("signatory",pick(CERT.signatory));
-  // Validity badge from expiry date (no countdown shown)
+  // Status badge: "auto" derives Valid/Expired from expiryDate; or forced.
   const now=new Date(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  const expired=day(CERT.expiryDate)<today;
-  $("verdict").classList.toggle("expired",expired);
-  set("word",expired?BADGE[lang].expired:BADGE[lang].valid);
+  const override=(CERT.status||"auto").toLowerCase();
+  const state = override==="auto" ? (day(CERT.expiryDate)<today?"expired":"valid") : override;
+  const v=$("verdict");
+  v.classList.toggle("expired", state==="expired");
+  v.classList.toggle("frozen", state==="frozen");
+  set("word", BADGE[lang][state] || BADGE[lang].valid);
   set("checked",fmt(today));
 }
 btns.forEach(b=>b.addEventListener("click",()=>{lang=b.dataset.lang;render()}));
